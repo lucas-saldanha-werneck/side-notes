@@ -1,10 +1,13 @@
 // Reads the side check's answer: one JSON object, either {"note": null} or
-// {"topic", "note", "kind", "detail"}. Code fences and text around it are ignored.
+// {"topic", "note", "kind", "detail"} (the learn check adds "deeper"). Code
+// fences and text around it are ignored.
 
-export type NoteKind = 'fyi' | 'check'
-export type Note = { topic: string; line: string; kind: NoteKind; explanation: string }
+// `learn`: a note from the learn check ("You should know").
+export type NoteKind = 'fyi' | 'check' | 'learn'
+// `deeper`: the learn check's second level, shown after the plain explanation.
+export type Note = { topic: string; line: string; kind: NoteKind; explanation: string; deeper?: string }
 
-export const KIND_LABEL: Record<NoteKind, string> = { fyi: 'Side note', check: 'Worth checking' }
+export const KIND_LABEL: Record<NoteKind, string> = { fyi: 'Side note', check: 'Worth checking', learn: 'You should know' }
 
 const oneLine = (v: unknown): string =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').replace(/^[\s"'*_`-]+/, '').replace(/[*_`]+/g, '').replace(/\.+$/, '').trim() : ''
@@ -30,10 +33,11 @@ export const readReply = (text: string): Reading => {
   if (!('note' in o)) return { isUnread: true }
   const line = oneLine(o.note)
   if (line === '' || /^(none|nothing|null)$/i.test(line)) return { isNothing: true }
-  const kind: NoteKind = typeof o.kind === 'string' && /check/i.test(o.kind) ? 'check' : 'fyi'
+  const kind: NoteKind = typeof o.kind !== 'string' ? 'fyi' : /check/i.test(o.kind) ? 'check' : /learn/i.test(o.kind) ? 'learn' : 'fyi'
   const topic = oneLine(o.topic) || line
   const explanation = typeof o.detail === 'string' ? o.detail.trim() : ''
-  return { note: { topic, line, kind, explanation } }
+  const deeper = typeof o.deeper === 'string' ? o.deeper.trim() : ''
+  return { note: deeper === '' ? { topic, line, kind, explanation } : { topic, line, kind, explanation, deeper } }
 }
 
 export const parseNote = (text: string): Note | null => {

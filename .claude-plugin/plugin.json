@@ -1,7 +1,7 @@
 {
   "name": "side-notes",
-  "version": "0.2.0",
-  "description": "Every few steps a side check looks for one thing you may have missed and shows it as a short note above the prompt.",
+  "version": "0.3.0",
+  "description": "Every few steps two side checks look for one thing you may have missed and one idea worth knowing, shown as a short note above the prompt.",
   "author": {
     "name": "Lucas Saldanha Werneck",
     "url": "https://github.com/lucas-saldanha-werneck"
@@ -20,8 +20,26 @@
     "check_every": {
       "type": "number",
       "title": "Check every N steps",
-      "description": "How many main-agent steps between two side checks. Default 6. /side-notes every <n> wins over this.",
+      "description": "How many main-agent steps between two review checks. Default 6. /side-notes every <n> wins over this.",
       "default": 6
+    },
+    "review_notes": {
+      "type": "boolean",
+      "title": "Review notes",
+      "description": "The review check: decisions made without saying so, hidden costs or risks, \"done\" without proof, side effects. On by default.",
+      "default": true
+    },
+    "learn_notes": {
+      "type": "boolean",
+      "title": "You should know notes",
+      "description": "The learn check: one idea about your own work you most likely do not have yet, explained in two levels. On by default. It is a second side request, so with both on side-notes uses about twice as much.",
+      "default": true
+    },
+    "learn_every": {
+      "type": "number",
+      "title": "Learn check every N steps",
+      "description": "How many main-agent steps between two learn checks. 0 (default) follows the review check's value.",
+      "default": 0
     },
     "run_in_terminal": {
       "type": "boolean",

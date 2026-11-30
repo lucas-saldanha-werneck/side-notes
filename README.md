@@ -2,14 +2,24 @@
 
 [![CI](https://github.com/lucas-saldanha-werneck/side-notes/actions/workflows/test.yml/badge.svg)](https://github.com/lucas-saldanha-werneck/side-notes/actions/workflows/test.yml)
 [![License](https://img.shields.io/github/license/lucas-saldanha-werneck/side-notes)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.7-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
 [![plugin score (proposal)](https://img.shields.io/badge/plugin%20score%20(proposal)-98.0%20A-brightgreen)](https://github.com/NVIDIA/SkillEvaluator/issues/508)
 
-A Claude Code mod. Every few steps, a side check reads the conversation and looks for one thing
-you probably missed and that matters: a decision Claude made without saying so, a hidden
-tradeoff, a result that may be wrong, or a concept you keep running into. Most of the time it
-finds nothing and you see nothing. When it does find something, a short note shows above the
-prompt. The main agent is never interrupted.
+A Claude Code mod. Every few steps, two side checks read the conversation, each on its own:
+
+- **Review** looks for one thing you probably missed and that matters: a decision Claude made
+  without saying so, a hidden tradeoff, a result that may be wrong, or a side effect.
+- **Learn** ("You should know") looks for one idea about your own work that you most likely do
+  not have yet: a concept, a mechanism or a design choice the work depends on. Its bar is very
+  high: it skips what you already showed you understand, what is already being discussed, and
+  trivia an expert would find obvious.
+
+Most of the time they find nothing and you see nothing. When one finds something, a short note
+shows above the prompt; when both do, the second waits in line behind the first. The main agent
+is never interrupted.
+
+The learn check is a second side request, so with both on side-notes uses about twice as much as
+with one. Each can be turned off in `/config` (see Settings).
 
 [![side-notes demo: tap to open the video](https://github.com/user-attachments/assets/3196b44e-de96-4243-853b-6e1a89578dc3)](https://lucas-saldanha-werneck.github.io/side-notes/demo.mp4)
 
@@ -34,6 +44,17 @@ A sketch of the band above the prompt (not a screenshot):
 ```
 
 Learn more opens a short explanation in plain words.
+
+A learn note looks the same with its own label:
+
+```
+✦ You should know · The build reuses old results when nothing changed, which is why it was fast
+[ Learn more ] [ Knew it ] [ Chat about it ] [ Copy ] [ Dismiss ]
+```
+
+Its Learn more has two levels: first the idea in everyday words, then **Go deeper** (2) shows the
+real pieces of your work that carry it (a setting, a file, a function), each described in plain
+words before its name, and one edge case. On the phone, `1` gives both levels in one reply.
 
 The band does not show on the phone. When you drive the session from the Claude app through
 Remote Control, Claude tells you the note itself, at the top of its reply:
@@ -98,6 +119,13 @@ also loads in the desktop app's local Code sessions.
 - Every 6 steps of the main agent (one step is one model request), counted across turns, a side
   request is sent with the conversation so far and no tools. A phone question is often a turn of
   one or two steps, so the count goes on from one turn to the next. It answers either "nothing" or one note.
+  The review check and the learn check are two separate requests with their own prompts. When
+  both are due on the same step, the learn check runs right after the review check, so it sees
+  the topic the review check just showed. Both share the lists of topics already shown and
+  already known, so neither repeats the other.
+- When both find a note, the first shows and the second waits in the queue ("+1 more note after
+  this one"); it shows when the first is answered or goes away, and on the phone it goes with a
+  later prompt.
 - No new check runs while a note found in this session is on screen. A note that came back from
   an earlier session does not hold back new checks: a new note takes its place and the older one
   waits behind it.
@@ -146,20 +174,26 @@ In `/config` (each one is a row there):
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Check every N steps (`check_every`) | 6 | Steps between two side checks. `/side-notes every <n>` (2 to 100) wins over it; `/side-notes every default` goes back to it. |
+| Check every N steps (`check_every`) | 6 | Steps between two review checks. `/side-notes every <n>` (2 to 100) wins over it; `/side-notes every default` goes back to it. |
+| Review notes (`review_notes`) | on | The review check (missed decisions, hidden costs or risks, "done" without proof, side effects). |
+| You should know notes (`learn_notes`) | on | The learn check. It is a second side request: with both on, side-notes uses about twice as much. |
+| Learn check every N steps (`learn_every`) | 0 | Steps between two learn checks. 0 follows the review check's value (including `/side-notes every <n>`). |
 | Also run in the terminal (`run_in_terminal`) | off | Run the checks and show the band in terminal sessions too. |
 | Undo window (`undo_minutes`) | 5 | Minutes an answer can be taken back. 0 turns undo off. |
 
 ## How it works
 
 One hooks module (`hooks/register.tsx`). A `turn.step` hook counts the main agent's steps. On
-every Nth step it calls `$.model.fork` in the background with the prompt in `hooks/prompt.ts` and
-the lists of topics already shown and known. The side request answers with one JSON object,
-either `{"note": null}` or:
+every Nth step it calls `$.model.fork` in the background with a prompt from `hooks/prompt.ts`
+(`checkPrompt` for the review check, `learnPrompt` for the learn check) and the lists of topics
+already shown and known. The side request answers with one JSON object, either `{"note": null}` or:
 
 ```json
 {"topic": "unpushed local build", "note": "One sentence.", "kind": "check", "detail": "A short markdown explanation."}
 ```
+
+The learn check answers with `"kind": "learn"` and one more field, `"deeper"`, the second level
+of the explanation.
 
 `hooks/parse.ts` reads it. A `ui.render` hook on the band above the prompt draws the note. A
 `prompt.submit` hook tells which prompts come from the phone (origin `bridge`), adds the note to
@@ -180,8 +214,10 @@ useful, and asks the side request to never copy secrets or personal data into a 
 ## Limits
 
 - Built and tested on Claude Code 2.1.321. It needs a version with mods (hooks modules).
-- Each check is one extra model request with the whole conversation, so it costs tokens. Raise
-  `check_every` to check less often.
+- Each check is one extra model request with the whole conversation, so it costs tokens. With
+  both checks on, that is two requests per round. Raise `check_every` (or `learn_every`) to check
+  less often, or turn one check off.
+- The learn check is new in 0.3.0 and has only run in the tests so far, not in a live session.
 - By default it runs only where the session draws on the desktop app and not on a terminal.
 - The phone flow depends on the main agent following the added context. It may phrase the lines
   its own way. In the first live test it kept the labels in English; the context now asks it to translate each label by name, which has not been tried live yet.

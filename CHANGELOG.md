@@ -2,6 +2,14 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.3.0 (2026-11-30)
+
+- New learn check ("You should know"): a second side request, on its own, looks for one idea about the work the person most likely does not have yet. Very high bar; no note is the usual answer.
+- Learn notes explain in two levels: plain words first, then Go deeper (2) shows the real pieces of the work and one edge case. On the phone, 1 gives both.
+- The two checks share the lists of topics shown and known, so neither repeats the other. When both find a note, the second waits in the queue.
+- New settings: `review_notes` and `learn_notes` (both on), `learn_every` (0 follows `check_every`). With both on, side-notes uses about twice as much.
+- `/side-notes log` shows which checks run and marks learn-check outcomes with `learn:`.
+
 ## 0.2.0 (2026-11-23)
 
 - Phone: the first line offers "chat about it" right away, like the band.
