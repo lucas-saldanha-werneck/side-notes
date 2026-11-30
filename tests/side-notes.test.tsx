@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { parseNote, readReply } from '../hooks/parse'
-import { checkPrompt } from '../hooks/prompt'
+import { checkPrompt, learnPrompt } from '../hooks/prompt'
 
 const ANSWER = JSON.stringify({
   topic: 'unpushed local build',
@@ -9,6 +9,12 @@ const ANSWER = JSON.stringify({
   kind: 'check',
   detail: '**Build only on this Mac**\n* Nothing was pushed.',
 })
+
+// The tests written for the review check answer only its prompt: the learn
+// check (on by default since 0.3.0) gets no note and is not counted.
+const NO_NOTE = { value: { isAnswered: true, text: '{"note": null}' } } as never
+const isLearn = (e: any): boolean => String(e?.prompt ?? '').startsWith('[side-notes learn')
+const onFork = (on: any, hook: (...a: any[]) => any) => on('model.fork', async (_$: any, e: any, ...rest: any[]) => (isLearn(e) ? NO_NOTE : hook(_$, e, ...rest)))
 
 const nth = (topic: string, note: string) => JSON.stringify({ topic, note, kind: 'fyi', detail: '' })
 
@@ -60,7 +66,7 @@ test('in the app, step 6 runs the side check and shows the note', async ($, on) 
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async () => {
+  onFork(on, async () => {
     forks += 1
     return { value: { isAnswered: true, text: ANSWER } } as never
   })
@@ -96,7 +102,7 @@ test('in the app, Copy copies the note and Chat about it sends it to the session
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async () => ({ value: { isAnswered: true, text: ANSWER } }) as never)
+  onFork(on, async () => ({ value: { isAnswered: true, text: ANSWER } }) as never)
   on('turn.step', async function* (_$, e) {
     return { turnId: e.turnId, index: e.index, answer: '', toolUses: [] } as never
   })
@@ -136,7 +142,7 @@ test('in a terminal it never runs the side check', async ($, on) => {
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['terminal'] }) as never)
-  on('model.fork', async () => {
+  onFork(on, async () => {
     forks += 1
     return { value: { isAnswered: true, text: ANSWER } } as never
   })
@@ -155,7 +161,7 @@ test('after a prompt from the phone, Claude gets the note with the next phone pr
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async () => ({ value: { isAnswered: true, text: ANSWER } }) as never)
+  onFork(on, async () => ({ value: { isAnswered: true, text: ANSWER } }) as never)
   on('prompt.submit', async (_$, e) => {
     seen.push(JSON.stringify(e.context ?? []))
     return { text: e.text } as never
@@ -181,7 +187,7 @@ test('on the phone, a reply of 2 marks the note as known and Claude is told', as
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async (_$, e) => {
+  onFork(on, async (_$, e) => {
     forkPrompts.push(String((e as any).prompt))
     return { value: { isAnswered: true, text: ANSWER } } as never
   })
@@ -216,7 +222,7 @@ test('on the phone, any other reply lets the note go after five prompts', async 
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async () => ({ value: { isAnswered: true, text: ANSWER } }) as never)
+  onFork(on, async () => ({ value: { isAnswered: true, text: ANSWER } }) as never)
   on('prompt.submit', async (_$, e) => {
     seen.push(JSON.stringify(e.context ?? []))
     return { text: e.text } as never
@@ -241,7 +247,7 @@ test('/side-notes off stops the checks', async ($, on) => {
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async () => {
+  onFork(on, async () => {
     forks += 1
     return { value: { isAnswered: true, text: ANSWER } } as never
   })
@@ -265,7 +271,7 @@ const lostChatSetup = (on: any, s: { id: string; startedAt: number; now: number 
   on('clock.now', async () => ({ value: s.now }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
   // A list of answers gives one per check, in order; none gives ANSWER every time.
-  on('model.fork', async (_$: any, e: any) => {
+  onFork(on, async (_$: any, e: any) => {
     forkPrompts.push(String(e.prompt))
     return { value: { isAnswered: true, text: answers.length === 0 ? ANSWER : (answers[forks++] ?? '{"note": null}') } } as never
   })
@@ -467,7 +473,7 @@ const forkSetup = (on: any, surfaces: string[], answers: string[] = []) => {
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: surfaces }) as never)
-  on('model.fork', async (_$: any, e: any) => {
+  onFork(on, async (_$: any, e: any) => {
     prompts.push(String(e.prompt))
     return { value: { isAnswered: true, text: answers.length === 0 ? '{"note": null}' : (answers[prompts.length - 1] ?? '{"note": null}') } } as never
   })
@@ -687,7 +693,7 @@ const phoneUndoSetup = async ($: any, on: any) => {
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async (_$: any, e: any) => {
+  onFork(on, async (_$: any, e: any) => {
     forkPrompts.push(String(e.prompt))
     return { value: { isAnswered: true, text: forkPrompts.length === 1 ? ANSWER : '{"note": null}' } } as never
   })
@@ -779,7 +785,7 @@ const remoteSetup = (on: any, surfaces: string[]) => {
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: surfaces }) as never)
-  on('model.fork', async (_$: any, e: any) => {
+  onFork(on, async (_$: any, e: any) => {
     forkPrompts.push(String(e.prompt))
     return { value: { isAnswered: true, text: forkPrompts.length === 1 ? ANSWER : '{"note": null}' } } as never
   })
@@ -1210,7 +1216,7 @@ test('SN-08: turning side notes off during a check stops that check from showing
   on('session.cwd', async () => ({ value: '/proj' }) as never)
   on('clock.now', async () => ({ value: 1_000 }) as never)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
-  on('model.fork', async (_$: any) => {
+  onFork(on, async (_$: any) => {
     await $.command.run({ command: 'side-notes', args: 'off' } as never)
     return { value: { isAnswered: true, text: ANSWER } } as never
   })
@@ -1227,4 +1233,192 @@ test('SN-08: turning side notes off during a check stops that check from showing
   expect(await ui.find({ type: 'Text', text: /only on this Mac/ } as never)).toBeUndefined()
   await ui.unmount()
   expect((await $.command.run({ command: 'side-notes', args: 'log' } as never)).text).toContain('off')
+})
+
+// --- The learn check ("You should know"), next to the review check --------
+
+const LEARN = JSON.stringify({
+  topic: 'how the build cache works',
+  note: 'The build reuses old results when the inputs did not change, which is why it was fast.',
+  kind: 'learn',
+  detail: 'The build keeps a **memory of past results**.',
+  deeper: 'The setting that turns it on is `cache: true` in the build config. Edge case: a changed date alone does not count.',
+})
+
+// Answers each check from its own list, in order, and records both prompts.
+const dualSetup = (on: any, surfaces: string[], review: string[], learn: string[]) => {
+  const prompts = { review: [] as string[], learn: [] as string[] }
+  const seen: string[] = []
+  mock.store(on)
+  on('session.id', async () => ({ value: 's1' }) as never)
+  on('session.cwd', async () => ({ value: '/proj' }) as never)
+  on('clock.now', async () => ({ value: 1_000 }) as never)
+  on('session.surfaces', async () => ({ value: surfaces }) as never)
+  on('model.fork', async (_$: any, e: any) => {
+    const list = isLearn(e) ? prompts.learn : prompts.review
+    list.push(String(e.prompt))
+    const answers = isLearn(e) ? learn : review
+    return { value: { isAnswered: true, text: answers[list.length - 1] ?? '{"note": null}' } } as never
+  })
+  on('turn.step', async function* (_$: any, e: any) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [] } as never
+  })
+  on('prompt.submit', async (_$: any, e: any) => {
+    seen.push(JSON.stringify(e.context ?? []))
+    return { text: e.text } as never
+  })
+  on('ui.render', async (_$: any, e: any) => {
+    const { Text } = _$.ui.resolve(e)
+    return <Text key="engine">engine</Text>
+  })
+  return { prompts, seen }
+}
+
+const run = async ($: any, n: number) => {
+  await step($, n)
+  for (let i = 0; i < 60; i++) await settle()
+}
+
+test('the learn reply reads as kind learn with its second level', () => {
+  const note = parseNote(LEARN)
+  expect(note?.kind).toBe('learn')
+  expect(note?.deeper).toContain('cache: true')
+  expect(parseNote(ANSWER)?.deeper).toBeUndefined()
+})
+
+test('the learn prompt teaches, keeps a high bar, asks for two levels and shares the topic lists', () => {
+  const p = learnPrompt(['shown topic'], ['known topic'])
+  expect(p.startsWith('[side-notes learn')).toBe(true)
+  expect(p).toContain('{"note": null}')
+  expect(p).toContain('"kind": "learn"')
+  expect(p).toContain('"deeper"')
+  expect(p).toContain('almost every time')
+  expect(p).toContain('Do not assume they know something they have not shown')
+  expect(p).toContain('before each name, say in everyday words')
+  expect(p).toContain('edge case')
+  expect(p).toContain('- shown topic')
+  expect(p).toContain('- known topic')
+  expect(p).toContain('language the person writes in')
+  expect(p).toContain('never copy into the note')
+  expect(p.split(/\s+/).length).toBeLessThan(1500)
+  expect(checkPrompt([], []).startsWith('[side-notes check')).toBe(true)
+})
+
+test('both checks run on their own at step 6, each with its own prompt', async ($, on) => {
+  const { prompts } = dualSetup(on, ['desktop'], [], [LEARN])
+  await run($, 5)
+  expect(prompts.review.length + prompts.learn.length).toBe(0)
+  await run($, 6)
+  expect(prompts.review.length).toBe(1)
+  expect(prompts.learn.length).toBe(1)
+  expect(prompts.review[0]).toContain('second pair of eyes')
+  expect(prompts.learn[0]).toContain('patient teacher')
+  // Only the learn check found something: its note shows with the new label.
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  expect(await ui.find({ type: 'Text', text: /You should know/ } as never)).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /reuses old results/ } as never)).toBeDefined()
+  // Learn more: the plain level first, then Go deeper shows the real pieces.
+  await ui.press({ key: 'more' } as never)
+  expect(await ui.find({ type: 'Markdown', text: /memory of past results/ } as never)).toBeDefined()
+  await ui.press({ key: 'deeper' } as never)
+  expect(await ui.find({ type: 'Markdown', text: /cache: true/ } as never)).toBeDefined()
+  expect(await ui.find({ key: 'deeper' } as never)).toBeUndefined()
+  await ui.unmount()
+  const log = (await $.command.run({ command: 'side-notes', args: 'log' } as never)).text
+  expect(log).toContain('learn: shown')
+  expect(log).toContain('review every 6 steps')
+  expect(log).toContain('learn (You should know) every 6 steps')
+})
+
+test('a review note has no Go deeper button', async ($, on) => {
+  dualSetup(on, ['desktop'], [ANSWER], [])
+  await run($, 6)
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  await ui.press({ key: 'more' } as never)
+  expect(await ui.find({ type: 'Markdown', text: /Nothing was pushed/ } as never)).toBeDefined()
+  expect(await ui.find({ key: 'deeper' } as never)).toBeUndefined()
+  await ui.unmount()
+})
+
+test('learn_notes off: only the review check runs', { options: { learn_notes: false } }, async ($, on) => {
+  const { prompts } = dualSetup(on, ['desktop'], [], [LEARN])
+  await run($, 12)
+  expect(prompts.review.length).toBe(2)
+  expect(prompts.learn.length).toBe(0)
+})
+
+test('review_notes off: only the learn check runs', { options: { review_notes: false } }, async ($, on) => {
+  const { prompts } = dualSetup(on, ['desktop'], [ANSWER], [])
+  await run($, 12)
+  expect(prompts.review.length).toBe(0)
+  expect(prompts.learn.length).toBe(2)
+  const log = (await $.command.run({ command: 'side-notes', args: 'log' } as never)).text
+  expect(log).not.toContain('review every')
+})
+
+test('learn_every sets the learn check apart from check_every', { options: { learn_every: 4 } }, async ($, on) => {
+  const { prompts } = dualSetup(on, ['desktop'], [], [])
+  await run($, 4)
+  expect(prompts.learn.length).toBe(1)
+  expect(prompts.review.length).toBe(0)
+  await run($, 6)
+  expect(prompts.review.length).toBe(1)
+  await run($, 8)
+  expect(prompts.learn.length).toBe(2)
+})
+
+test('when both find a note, the second waits in the queue and shows after the first', async ($, on) => {
+  dualSetup(on, ['desktop'], [ANSWER], [LEARN])
+  await run($, 6)
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  expect(await ui.find({ type: 'Text', text: /only on this Mac/ } as never)).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /\+1 more note after this one/ } as never)).toBeDefined()
+  const log = (await $.command.run({ command: 'side-notes', args: 'log' } as never)).text
+  expect(log).toContain('learn: queued behind the note in the band')
+  await ui.press({ key: 'dismiss' } as never)
+  await settle()
+  expect(await ui.find({ type: 'Text', text: /reuses old results/ } as never)).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /You should know/ } as never)).toBeDefined()
+  await ui.unmount()
+  // Both are kept for /side-notes.
+  const list = (await $.command.run({ command: 'side-notes', args: '' } as never)).text
+  expect(list).toContain('Worth checking: The new build')
+  expect(list).toContain('You should know: The build reuses')
+})
+
+test('the two checks never repeat each other\'s topic', async ($, on) => {
+  const sameTopic = JSON.stringify({ topic: 'Unpushed local build', note: 'Pushing is what puts a build where others can see it.', kind: 'learn', detail: 'x', deeper: 'y' })
+  const { prompts } = dualSetup(on, ['desktop'], [ANSWER, '{"note": null}', '{"note": null}'], [sameTopic, LEARN])
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  await run($, 6)
+  // The learn check ran after the review check and was told its topic.
+  expect(prompts.learn[0]).toContain('- unpushed local build')
+  expect(await ui.find({ type: 'Text', text: /\+1 more/ } as never)).toBeUndefined()
+  expect((await $.command.run({ command: 'side-notes', args: 'log' } as never)).text).toContain('learn: repeat')
+  // A topic the person knew from a learn note is never raised by the review check.
+  await ui.press({ key: 'knew' } as never)
+  await run($, 12)
+  expect(await ui.find({ type: 'Text', text: /reuses old results/ } as never)).toBeDefined()
+  await ui.press({ key: 'knew' } as never)
+  for (let k = 0; k < 5; k++) await settle()
+  await run($, 18)
+  expect(prompts.review.at(-1)).toContain('- how the build cache works')
+  await ui.unmount()
+})
+
+test('on the phone, a learn note gets the new label, translated, and 1 explains it in two levels', async ($, on) => {
+  const { seen } = dualSetup(on, ['terminal'], [], [LEARN])
+  on('turn.start', async (_$: any, e: any) => ({ turnId: e.turnId }) as never)
+  on('turn.complete', async (_$: any, e: any) => ({ text: e.answer }) as never)
+  await phone($, 'hi')
+  await run($, 6)
+  await phone($, 'next')
+  expect(seen[1]).toContain('✦ You should know · The build reuses old results')
+  expect(seen[1]).toContain('Você deveria saber')
+  expect(seen[1]).toContain('1 learn more · 2 knew it')
+  await phone($, '1')
+  expect(seen[2]).toContain('two levels')
+  expect(seen[2]).toContain('memory of past results')
+  expect(seen[2]).toContain('cache: true')
+  expect(seen[2]).toContain('edge case')
 })
