@@ -1352,7 +1352,8 @@ test('the band uses the phone numbers, with Dismiss last and set apart, on both 
   expect(await buttons()).toEqual(['1 Learn more', '2 Chat about it', '3 Knew it', '4 Copy', '0 Dismiss'])
   expect(JSON.stringify((await gapBox())?.children)).toContain('Dismiss')
   await ui.press({ key: 'more' } as never)
-  expect(await buttons()).toEqual(['1 Chat about it', '3 Knew it', '4 Copy', '6 Go deeper', '0 Dismiss'])
+  // Learn more is an answer too: its Undo shows, still before the gap.
+  expect(await buttons()).toEqual(['1 Chat about it', '3 Knew it', '4 Copy', '6 Go deeper', '5 Undo', '0 Dismiss'])
   expect(JSON.stringify((await gapBox())?.children)).toContain('Dismiss')
   await ui.unmount()
 })
