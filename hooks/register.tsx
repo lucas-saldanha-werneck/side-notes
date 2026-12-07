@@ -966,11 +966,15 @@ export const register: Register = (on, options) => {
     const row = undoRow !== null && (await $.clock.now()) - undoRow.at <= optionUndoMs ? undoRow : null
     if (shown === null && row === null) return next(e)
     const { Box, Button, Markdown, Text } = $.ui.resolve(e)
-    const undoButton = row === null ? null : <Button key="undo" label="Undo" hotkey="5" onPress={() => void undo($).then(r => $.ui.toast(r.text)).catch(() => undefined)} />
+    // The terminal draws a Button as `[ label ]`, without its hotkey; `plain` draws `1: label`, so the
+    // number to type shows next to each answer, as on the phone.
+    const plain = e.surface === 'terminal'
+    const P = plain ? { plain: true as const } : {}
+    const undoButton = row === null ? null : <Button key="undo" {...P} label="Undo" hotkey="5" onPress={() => void undo($).then(r => $.ui.toast(r.text)).catch(() => undefined)} />
     // Dismiss is always last, set apart by a gap, so 0 is never pressed by mistake.
     const dismissButton = (
       <Box marginLeft="xl">
-        <Button key="dismiss" label="Dismiss" hotkey="0" onPress={() => close($, 'dismissed')} />
+        <Button key="dismiss" {...P} label="Dismiss" hotkey="0" onPress={() => close($, 'dismissed')} />
       </Box>
     )
 
@@ -980,10 +984,11 @@ export const register: Register = (on, options) => {
           <Text dimColor>
             ↩ {ANSWER_LABEL[row.answer]} · {row.note.line}
           </Text>
-          <Box>
+          <Box columnGap={plain ? 2 : undefined}>
             {undoButton}
             <Button
               key="close"
+              {...P}
               label="Close"
               hotkey="0"
               onPress={() => {
@@ -1009,13 +1014,14 @@ export const register: Register = (on, options) => {
         <Box flexDirection="column">
           <Text bold>✦ {label(note)}</Text>
           <Markdown text={text} />
-          <Box>
-            <Button key="chat" label="Chat about it" hotkey="1" onPress={() => void chat($, note).catch(() => undefined)} />
-            <Button key="got" label="Knew it" hotkey="3" onPress={() => void knew($, note)} />
-            <Button key="copy" label="Copy" hotkey="4" onPress={p => void copy($, note, p.surface)} />
+          <Box columnGap={plain ? 2 : undefined}>
+            <Button key="chat" {...P} label="Chat about it" hotkey="1" onPress={() => void chat($, note).catch(() => undefined)} />
+            <Button key="got" {...P} label="Knew it" hotkey="3" onPress={() => void knew($, note)} />
+            <Button key="copy" {...P} label="Copy" hotkey="4" onPress={p => void copy($, note, p.surface)} />
             {shown.kind === 'explained' && hasDeeper ? (
               <Button
                 key="deeper"
+                {...P}
                 label="Go deeper"
                 hotkey="6"
                 onPress={() => {
@@ -1037,16 +1043,17 @@ export const register: Register = (on, options) => {
           <Text bold>✦ {label(note)}</Text> · {note.line}
         </Text>
         {queue.length > 0 ? <Text dimColor>+{queue.length} more note{queue.length > 1 ? 's' : ''} after this one</Text> : null}
-        <Box>
+        <Box columnGap={plain ? 2 : undefined}>
           <Button
             key="more"
+            {...P}
             label="Learn more"
             hotkey="1"
             onPress={() => void learnMore($, shown).catch(() => undefined)}
           />
-          <Button key="chat" label="Chat about it" hotkey="2" onPress={() => void chat($, note).catch(() => undefined)} />
-          <Button key="knew" label="Knew it" hotkey="3" onPress={() => void knew($, note)} />
-          <Button key="copy" label="Copy" hotkey="4" onPress={p => void copy($, note, p.surface)} />
+          <Button key="chat" {...P} label="Chat about it" hotkey="2" onPress={() => void chat($, note).catch(() => undefined)} />
+          <Button key="knew" {...P} label="Knew it" hotkey="3" onPress={() => void knew($, note)} />
+          <Button key="copy" {...P} label="Copy" hotkey="4" onPress={p => void copy($, note, p.surface)} />
           {undoButton}
           {dismissButton}
         </Box>

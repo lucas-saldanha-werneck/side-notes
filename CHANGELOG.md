@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.4.1 (2026-12-07)
+
+- Terminal: each answer shows its number (`1: Learn more   2: Chat about it ...`). The terminal drew a Button as `[ Learn more ]`, without the key to type; the band now draws them `plain` there. The desktop app keeps its native buttons.
+
 ## 0.4.0 (2026-12-07)
 
 - The numbers are the same in the desktop app band, the terminal band and the phone. First screen: 1 learn more, 2 chat about it, 3 knew it, 4 copy, 0 dismiss. After Learn more: 1 chat about it, 3 knew it (was "Got it"), 4 copy, 0 dismiss; no 2 there.
