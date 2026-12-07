@@ -204,10 +204,10 @@ test('on the phone, a reply of 2 marks the note as known and Claude is told', as
   await $.prompt.submit({ text: 'next', origin: { kind: 'bridge' } } as never)
   expect(seen[1]).toContain('1 learn more')
   for (const text of ['a', 'b', 'c']) await $.prompt.submit({ text, origin: { kind: 'bridge' } } as never)
-  await $.prompt.submit({ text: ' 2 ', origin: { kind: 'bridge' } } as never)
+  await $.prompt.submit({ text: ' 3 ', origin: { kind: 'bridge' } } as never)
   expect(seen[5]).toContain('knew it already')
-  // A later 2 is just a message.
-  await $.prompt.submit({ text: '2', origin: { kind: 'bridge' } } as never)
+  // A later 3 is just a message.
+  await $.prompt.submit({ text: '3', origin: { kind: 'bridge' } } as never)
   expect(seen[6]).not.toContain('side note')
   // The next check tells the side check the topic is known.
   await step($, 12)
@@ -711,15 +711,15 @@ const phoneUndoSetup = async ($: any, on: any) => {
   return { seen, forkPrompts }
 }
 
-test('on the phone, "undo" after 2 takes back Knew it and shows the note again', async ($, on) => {
+test('on the phone, "undo" after 3 takes back Knew it and shows the note again', async ($, on) => {
   const { seen, forkPrompts } = await phoneUndoSetup($, on)
-  await $.prompt.submit({ text: '2', origin: { kind: 'bridge' } } as never)
+  await $.prompt.submit({ text: '3', origin: { kind: 'bridge' } } as never)
   expect(seen[2]).toContain('knew it already')
   await $.prompt.submit({ text: 'undo', origin: { kind: 'bridge' } } as never)
   expect(seen[3]).toContain('Undone')
   expect(seen[3]).toContain('1 learn more')
-  // The note is told again, so a new 2 answers it again.
-  await $.prompt.submit({ text: '2', origin: { kind: 'bridge' } } as never)
+  // The note is told again, so a new 3 answers it again.
+  await $.prompt.submit({ text: '3', origin: { kind: 'bridge' } } as never)
   expect(seen[4]).toContain('knew it already')
   await $.prompt.submit({ text: 'desfazer', origin: { kind: 'bridge' } } as never)
   expect(seen[5]).toContain('Undone')
@@ -728,16 +728,16 @@ test('on the phone, "undo" after 2 takes back Knew it and shows the note again',
   expect(knownPart(forkPrompts.at(-1) ?? '')).not.toContain('unpushed local build')
 })
 
-test('on the phone, 3 on the first line starts a chat about the note, no explanation, and undo restores it', async ($, on) => {
+test('on the phone, 2 on the first line starts a chat about the note, no explanation, and undo restores it', async ($, on) => {
   const { seen } = await phoneUndoSetup($, on)
-  await phone($, '3')
+  await phone($, '2')
   expect(seen[2]).toContain('chat about it')
   expect(seen[2]).toContain('only on this Mac')
   expect(seen[2]).not.toContain(AFTER_MORE)
   expect(await listNotes($)).toContain('· chat ·')
   await phone($, 'undo')
   expect(seen[3]).toContain('Undone: \\"Chat about it\\"')
-  expect(seen[3]).toContain('3 chat about it')
+  expect(seen[3]).toContain('2 chat about it')
 })
 
 test('on the phone, 4 on the first line copies the note in a code block and closes it', async ($, on) => {
@@ -815,7 +815,7 @@ test('a terminal session driven from the phone gets the note inside the running 
   const r = await $.tool.call({ tool: 'Read', file_path: 'a.md' } as never)
   const ctx = JSON.stringify(r.context ?? [])
   expect(ctx).toContain('only on this Mac')
-  expect(ctx).toContain('1 learn more · 2 knew it · 3 chat about it · 4 copy · 0 dismiss')
+  expect(ctx).toContain('1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss')
   // Labels are translated into the person's language.
   expect(ctx).toContain('Translate every label')
   expect(ctx).toContain('saber mais')
@@ -824,8 +824,8 @@ test('a terminal session driven from the phone gets the note inside the running 
   const r2 = await $.tool.call({ tool: 'Read', file_path: 'b.md' } as never)
   expect(JSON.stringify(r2.context ?? [])).not.toContain('only on this Mac')
   await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '> ✦ Worth checking · only on this Mac\n\ndone', durationMs: 5, isAborted: false } as never)
-  // The next phone prompt does not tell it again; a reply of 2 answers it.
-  await phone($, '2')
+  // The next phone prompt does not tell it again; a reply of 3 answers it.
+  await phone($, '3')
   expect(seen[1]).toContain('knew it already')
   expect(seen[1]).toContain('undo')
   await phone($, 'undo')
@@ -972,7 +972,7 @@ test('a fresh phone session in a folder with a restored note: the note is told, 
   const r = await $.tool.call({ tool: 'Bash', command: 'ls' } as never)
   expect(JSON.stringify(r.context ?? [])).toContain('writable by everyone')
   await $.turn.complete({ turnId: 't2', reason: 'answer', answer: '> ✦ Worth checking · writable\n\ndone', durationMs: 5, isAborted: false } as never)
-  // 3 answers the newest note told; the restored one is not told twice.
+  // 0 answers the newest note told; the restored one is not told twice.
   await phone($, '0')
   expect(sent[1]).toContain('writable by everyone')
   expect(sent[1]).toContain('dismissed this note')
@@ -984,15 +984,15 @@ test('a fresh phone session in a folder with a restored note: the note is told, 
 
 // --- On the phone, after "1 learn more" -----------------------------------
 
-const AFTER_MORE = '1 got it · 3 chat about it · 4 copy · 0 dismiss'
+const AFTER_MORE = '1 chat about it · 3 knew it · 4 copy  —  0 dismiss'
 const listNotes = async ($: any): Promise<string> => (await $.command.run({ command: 'side-notes', args: '' } as never)).text
 
-test('on the phone, the explanation ends with four numbered options; 1 marks it as known, undo takes it back', async ($, on) => {
+test('on the phone, the explanation ends with four numbered options; 3 marks it as known, undo takes it back', async ($, on) => {
   const { seen, forkPrompts } = await phoneUndoSetup($, on)
   await phone($, '1')
   expect(seen[2]).toContain('learn more')
   expect(seen[2]).toContain(AFTER_MORE)
-  await phone($, '1')
+  await phone($, '3')
   expect(seen[3]).toContain('will not come back')
   expect(await listNotes($)).toContain('· knew ·')
   // The note is answered: a later number is a plain message.
@@ -1015,7 +1015,7 @@ test('on the phone, after the explanation 4 sends the note in a code block and c
   expect(seen[3]).not.toContain(AFTER_MORE)
   expect(await listNotes($)).toContain('· knew ·')
   // Closed: a later number is a plain message.
-  await phone($, '3')
+  await phone($, '1')
   expect(seen[4]).toBe('[]')
 })
 
@@ -1025,36 +1025,39 @@ test('on the phone, after the explanation 0 dismisses the note', async ($, on) =
   await phone($, ' 0. ')
   expect(seen[3]).toContain('dismissed this note')
   expect(await listNotes($)).toContain('· dismissed ·')
-  await phone($, '3')
+  await phone($, '1')
   expect(seen[4]).toBe('[]')
 })
 
-test('on the phone, after the explanation 3 starts a chat about the note', async ($, on) => {
+test('on the phone, after the explanation 1 starts a chat about the note; 2 is not a choice there', async ($, on) => {
   const { seen } = await phoneUndoSetup($, on)
   await phone($, '1')
-  await phone($, '3')
-  expect(seen[3]).toContain('chat about')
-  expect(seen[3]).toContain('only on this Mac')
-  expect(seen[3]).not.toContain(AFTER_MORE)
+  await phone($, '2')
+  expect(seen[3]).not.toContain('a code that answers')
+  expect(seen[3]).toContain('> ✦ 1 · 3 · 4  —  0')
+  await phone($, '1')
+  expect(seen[4]).toContain('chat about')
+  expect(seen[4]).toContain('only on this Mac')
+  expect(seen[4]).not.toContain(AFTER_MORE)
   expect(await listNotes($)).toContain('· chat ·')
   await phone($, '3')
-  expect(seen[4]).toBe('[]')
+  expect(seen[5]).toBe('[]')
 })
 
 // --- On the phone, the dots: how many more messages a number still answers ---
 
 test('on the phone, the note starts with five dots and each other reply shows one fewer; after five the line is gone', async ($, on) => {
   const { seen } = await phoneUndoSetup($, on)
-  expect(seen[1]).toContain('> _1 learn more · 2 knew it · 3 chat about it · 4 copy · 0 dismiss_ ●●●●●')
+  expect(seen[1]).toContain('> _1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss_ ●●●●●')
   await phone($, 'a')
-  expect(seen[2]).toContain('> ✦ 1 · 2 · 3 · 4 · 0  ●●●●○')
+  expect(seen[2]).toContain('> ✦ 1 · 2 · 3 · 4  —  0  ●●●●○')
   expect(seen[2]).not.toContain('only on this Mac')
   await phone($, 'b')
-  expect(seen[3]).toContain('> ✦ 1 · 2 · 3 · 4 · 0  ●●●○○')
+  expect(seen[3]).toContain('> ✦ 1 · 2 · 3 · 4  —  0  ●●●○○')
   await phone($, 'c')
-  expect(seen[4]).toContain('> ✦ 1 · 2 · 3 · 4 · 0  ●●○○○')
+  expect(seen[4]).toContain('> ✦ 1 · 2 · 3 · 4  —  0  ●●○○○')
   await phone($, 'd')
-  expect(seen[5]).toContain('> ✦ 1 · 2 · 3 · 4 · 0  ●○○○○')
+  expect(seen[5]).toContain('> ✦ 1 · 2 · 3 · 4  —  0  ●○○○○')
   // The fifth reply closes the note: no line, and a number is a plain message again.
   await phone($, 'e')
   expect(seen[6]).toBe('[]')
@@ -1069,10 +1072,10 @@ test('on the phone, after the explanation the dots count the four options; an an
   await phone($, '1')
   expect(seen[3]).toContain(`> _${AFTER_MORE}_ ●●●●●`)
   await phone($, 'hm')
-  expect(seen[4]).toContain('> ✦ 1 · 3 · 4 · 0  ●●●●○')
+  expect(seen[4]).toContain('> ✦ 1 · 3 · 4  —  0  ●●●●○')
   await phone($, 'ok')
-  expect(seen[5]).toContain('> ✦ 1 · 3 · 4 · 0  ●●●○○')
-  await phone($, '1')
+  expect(seen[5]).toContain('> ✦ 1 · 3 · 4  —  0  ●●●○○')
+  await phone($, '3')
   expect(seen[6]).toContain('will not come back')
   expect(seen[6]).not.toContain('●')
   await phone($, 'thanks')
@@ -1093,7 +1096,7 @@ test('on the phone, /side-notes <number> ends with the four numbered options and
 test('on the phone, the note and the choices under an explanation are block quotes', async ($, on) => {
   const { seen } = await phoneUndoSetup($, on)
   expect(seen[1]).toContain('> ✦ ')
-  expect(seen[1]).toContain('> _1 learn more · 2 knew it · 3 chat about it · 4 copy · 0 dismiss_')
+  expect(seen[1]).toContain('> _1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss_')
   await phone($, '1')
   expect(seen[2]).toContain(`> _${AFTER_MORE}_`)
 })
@@ -1109,12 +1112,12 @@ test('SN-01: on the phone, a number that answers Claude\'s own numbered question
   expect(seen[1]).toContain('1 learn more')
   // Claude asks its own numbered question while the note is open.
   await $.turn.complete({ turnId: 't2', reason: 'answer', answer: 'Which one?\n\n1. Keep it\n2. Delete it', durationMs: 5, isAborted: false } as never)
-  await phone($, '2')
+  await phone($, '3')
   expect(seen[2]).not.toContain('knew it already')
   expect(seen[2]).not.toContain('a code that answers')
   // After a reply without numbered options, a number answers the note again.
   await $.turn.complete({ turnId: 't3', reason: 'answer', answer: 'Deleted.', durationMs: 5, isAborted: false } as never)
-  await phone($, '2')
+  await phone($, '3')
   expect(seen[3]).toContain('knew it already')
 })
 
@@ -1204,7 +1207,7 @@ test('SN-06: after a /clear, a number on the phone no longer answers the old not
   await phone($, 'next')
   expect(seen[1]).toContain('1 learn more')
   await $.session.end({ reason: 'clear', sessionId: 's1', resume: {} } as never)
-  await phone($, '2')
+  await phone($, '3')
   expect(seen[2]).not.toContain('knew it already')
   // The note still in the band is told again, fresh, in the new conversation.
   expect(seen[2]).toContain('Start your reply')
@@ -1340,6 +1343,20 @@ test('a review note has no Go deeper button', async ($, on) => {
   await ui.unmount()
 })
 
+test('the band uses the phone numbers, with Dismiss last and set apart, on both screens', async ($, on) => {
+  dualSetup(on, ['desktop'], [], [LEARN])
+  await run($, 6)
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  const buttons = async () => (await ui.findAll({ type: 'Button' } as never)).map(b => `${b.props.hotkey} ${b.props.label}`)
+  const gapBox = async () => (await ui.findAll({ type: 'Box' } as never)).find(b => b.props.marginLeft === 'xl')
+  expect(await buttons()).toEqual(['1 Learn more', '2 Chat about it', '3 Knew it', '4 Copy', '0 Dismiss'])
+  expect(JSON.stringify((await gapBox())?.children)).toContain('Dismiss')
+  await ui.press({ key: 'more' } as never)
+  expect(await buttons()).toEqual(['1 Chat about it', '3 Knew it', '4 Copy', '6 Go deeper', '0 Dismiss'])
+  expect(JSON.stringify((await gapBox())?.children)).toContain('Dismiss')
+  await ui.unmount()
+})
+
 test('learn_notes off: only the review check runs', { options: { learn_notes: false } }, async ($, on) => {
   const { prompts } = dualSetup(on, ['desktop'], [], [LEARN])
   await run($, 12)
@@ -1415,7 +1432,7 @@ test('on the phone, a learn note gets the new label, translated, and 1 explains 
   await phone($, 'next')
   expect(seen[1]).toContain('✦ You should know · The build reuses old results')
   expect(seen[1]).toContain('Você deveria saber')
-  expect(seen[1]).toContain('1 learn more · 2 knew it')
+  expect(seen[1]).toContain('1 learn more · 2 chat about it')
   await phone($, '1')
   expect(seen[2]).toContain('two levels')
   expect(seen[2]).toContain('memory of past results')

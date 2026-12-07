@@ -1,6 +1,6 @@
 {
   "name": "side-notes",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Every few steps two side checks look for one thing you may have missed and one idea worth knowing, shown as a short note above the prompt.",
   "author": {
     "name": "Lucas Saldanha Werneck",
