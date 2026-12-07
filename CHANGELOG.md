@@ -2,6 +2,12 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.4.0 (2026-12-07)
+
+- The numbers are the same in the desktop app band, the terminal band and the phone. First screen: 1 learn more, 2 chat about it, 3 knew it, 4 copy, 0 dismiss. After Learn more: 1 chat about it, 3 knew it (was "Got it"), 4 copy, 0 dismiss; no 2 there.
+- Dismiss (0) is always last and set apart: a gap in the band, a dash (—) in the phone line.
+- Go deeper, on a learn note's explanation, moves from 2 to 6.
+
 ## 0.3.0 (2026-11-30)
 
 - New learn check ("You should know"): a second side request, on its own, looks for one idea about the work the person most likely does not have yet. Very high bar; no note is the usual answer.

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/lucas-saldanha-werneck/side-notes/actions/workflows/test.yml/badge.svg)](https://github.com/lucas-saldanha-werneck/side-notes/actions/workflows/test.yml)
 [![License](https://img.shields.io/github/license/lucas-saldanha-werneck/side-notes)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue)](CHANGELOG.md)
 [![plugin score (proposal)](https://img.shields.io/badge/plugin%20score%20(proposal)-98.0%20A-brightgreen)](https://github.com/NVIDIA/SkillEvaluator/issues/508)
 
 A Claude Code mod. Every few steps, two side checks read the conversation, each on its own:
@@ -40,19 +40,19 @@ A sketch of the band above the prompt (not a screenshot):
 
 ```
 ✦ Worth checking · The new build is only on this Mac, so a teammate will not see it yet
-[ Learn more ] [ Knew it ] [ Chat about it ] [ Copy ] [ Dismiss ]
+[ Learn more ] [ Chat about it ] [ Knew it ] [ Copy ]     [ Dismiss ]
 ```
 
-Learn more opens a short explanation in plain words.
+Learn more opens a short explanation in plain words. Dismiss always comes last, set apart by a gap.
 
 A learn note looks the same with its own label:
 
 ```
 ✦ You should know · The build reuses old results when nothing changed, which is why it was fast
-[ Learn more ] [ Knew it ] [ Chat about it ] [ Copy ] [ Dismiss ]
+[ Learn more ] [ Chat about it ] [ Knew it ] [ Copy ]     [ Dismiss ]
 ```
 
-Its Learn more has two levels: first the idea in everyday words, then **Go deeper** (2) shows the
+Its Learn more has two levels: first the idea in everyday words, then **Go deeper** (6) shows the
 real pieces of your work that carry it (a setting, a file, a function), each described in plain
 words before its name, and one edge case. On the phone, `1` gives both levels in one reply.
 
@@ -60,7 +60,7 @@ The band does not show on the phone. When you drive the session from the Claude 
 Remote Control, Claude tells you the note itself, at the top of its reply:
 
 > ✦ Worth checking · The new build is only on this Mac, so a teammate will not see it yet
-> _1 learn more · 2 knew it · 3 chat about it · 4 copy · 0 dismiss_ ●●●●●
+> _1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss_ ●●●●●
 
 The note is a block quote, so it stands apart from the rest of the reply.
 
@@ -68,7 +68,7 @@ The dots show how long the numbers still work: a number answers the note for you
 messages. While the note is open, each reply to another message starts with a short line, with
 one dot fewer per message:
 
-> ✦ 1 · 2 · 3 · 4 · 0  ●●●●○
+> ✦ 1 · 2 · 3 · 4  —  0  ●●●●○
 
 After your fifth message the line is gone, and a number is a plain message again. When
 Claude's own reply offers numbered choices (`1. ...`, `2. ...`), a number you send next answers
@@ -76,15 +76,15 @@ Claude, not the note. After a `/clear`, the numbers no longer answer a note told
 
 Reply with just the number. Reply `undo` (or `desfazer`) to take the answer back. Claude writes
 these labels in the language you write in, like the note: in Portuguese, for example,
-`✦ Vale conferir · ...` and `1 saber mais · 2 já sabia · 3 conversar · 4 copiar · 0 dispensar`.
+`✦ Vale conferir · ...` and `1 saber mais · 2 conversar · 3 já sabia · 4 copiar  —  0 dispensar`.
 
-The numbers are the band's hotkeys, so they mean the same on the phone and at the desk. After `1`, the explanation ends with the four choices the band shows under an explanation:
+The numbers are the band's hotkeys, so they mean the same on the phone, in the desktop app and in the terminal. After `1`, the explanation ends with the choices the band shows under an explanation: `1` is now chat about it, `3`, `4` and `0` mean the same as before, and there is no `2`:
 
-> _1 got it · 3 chat about it · 4 copy · 0 dismiss_ ●●●●●
+> _1 chat about it · 3 knew it · 4 copy  —  0 dismiss_ ●●●●●
 
 Reply with just the number again. The count starts again at 5 here, and the short line becomes
-`✦ 1 · 3 · 4 · 0  ●●●●○`. On the phone, Copy makes Claude send the note in a code block,
-because the mod cannot reach the phone's clipboard, and closes the note: like Got it, it does not
+`✦ 1 · 3 · 4  —  0  ●●●●○`. On the phone, Copy makes Claude send the note in a code block,
+because the mod cannot reach the phone's clipboard, and closes the note: like Knew it, it does not
 come back.
 `/side-notes <number>` sent from the phone ends with the same line, and a reply of just the number
 answers that note.
@@ -131,10 +131,11 @@ also loads in the desktop app's local Code sessions.
   waits behind it.
 - On the phone, any note in the band that Claude has not told yet (one that came back after a
   `/clear`, or one found while you typed at the desk) goes with your next phone prompt.
-- The band buttons: **Learn more** (1) shows the explanation, **Knew it** (2) marks the topic as
-  known, **Chat about it** (3) sends the note into the main session so you can talk about it,
-  **Copy** (4) copies the note, **Dismiss** (0) closes it. After Learn more, **Got it** (1) marks
-  it as known.
+- The band buttons: **Learn more** (1) shows the explanation, **Chat about it** (2) sends the note
+  into the main session so you can talk about it, **Knew it** (3) marks the topic as known,
+  **Copy** (4) copies the note, and **Dismiss** (0), last and set apart, closes it. Under the
+  explanation: **Chat about it** (1), **Knew it** (3), **Copy** (4), **Dismiss** (0), and on a
+  learn note **Go deeper** (6). The phone uses the same numbers.
 - **Undo** (5): an answer can be taken back for 5 minutes. The band shows a small row with an
   Undo button after you answer, until your next prompt. `/side-notes undo` works for the whole
   window, also after a reload or `/clear`. On the phone, reply `undo` (or `desfazer`). Undo puts
@@ -149,8 +150,8 @@ also loads in the desktop app's local Code sessions.
   Remote Control on. The checks run there even in a terminal. A note found while Claude is still
   working is added to the running turn with its next tool result, so Claude puts it at the top of
   the reply that ends that turn. A note found after the last tool call comes with your next phone
-  prompt instead. A reply of only `1`, `2`, `3` or `4` answers the note for the next 5 prompts: Claude
-  gets it as an answer to the note, not as a new request. `3` dismisses this note only, like the band's Dismiss: later notes keep coming
+  prompt instead. A reply of only `1`, `2`, `3`, `4` or `0` answers the note for the next 5 prompts: Claude
+  gets it as an answer to the note, not as a new request. `0` dismisses this note only, like the band's Dismiss: later notes keep coming
   (`/side-notes off` stops them all). Any other reply keeps the note open and uses one of the
   5 dots; the fifth one lets the note go. A terminal session you type into at the keyboard runs no checks, even with a
   phone attached, unless `run_in_terminal` is on.

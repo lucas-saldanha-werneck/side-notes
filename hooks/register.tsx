@@ -89,10 +89,10 @@ let stepCount = 0
 // turn.start; an answered turn.complete clears the pending chat.
 let chatTurn: 'none' | 'submitted' | 'running' = 'none'
 // The note Claude told on the phone. For the next phone prompts, a reply of
-// only 1, 2 or 3 answers it; the fifth other reply lets it go, and until then
+// only a number answers it; the fifth other reply lets it go, and until then
 // each reply shows the dots that are left.
 // After 1 (learn more) the note is `explained`: the reply then picks one of
-// the four options the band shows under an explanation.
+// the options the band shows under an explanation (1 chat, 3 knew, 4 copy, 0 dismiss).
 let toldNote: Note | null = null
 let toldStage: 'offer' | 'explained' = 'offer'
 let toldPrompts = 0
@@ -139,11 +139,13 @@ const resetPhoneState = (): void => {
   isLastReplyNumbered = false
 }
 
-// The phone numbers are the band's hotkeys: 1 Learn more, 2 Knew it, 3 Chat about it, 4 Copy, 0 Dismiss.
-const CODES = { '1': 'more', '2': 'knew', '3': 'chat', '4': 'copy', '0': 'dismissed' } as const
+// The phone numbers are the band's hotkeys, the same on every surface:
+// 1 Learn more, 2 Chat about it, 3 Knew it, 4 Copy, 0 Dismiss.
+const CODES = { '1': 'more', '2': 'chat', '3': 'knew', '4': 'copy', '0': 'dismissed' } as const
 type Answer = (typeof CODES)[keyof typeof CODES]
-// The same hotkeys the band shows under an explanation: 1 Got it, 3 Chat about it, 4 Copy, 0 Dismiss.
-const EXPLAINED_CODES = { '1': 'knew', '3': 'chat', '4': 'copy', '0': 'dismissed' } as const
+// The same hotkeys the band shows under an explanation: 1 Chat about it, 3 Knew it, 4 Copy, 0 Dismiss.
+// There is no 2 there: 3, 4 and 0 mean what they mean on the first screen.
+const EXPLAINED_CODES = { '1': 'chat', '3': 'knew', '4': 'copy', '0': 'dismissed' } as const
 type ExplainedAnswer = (typeof EXPLAINED_CODES)[keyof typeof EXPLAINED_CODES]
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
@@ -397,32 +399,38 @@ const openNoteContext = (stage: 'offer' | 'explained', left: number): string =>
   [
     'A note from the side check (the side-notes plugin) that you already told the person is still open: a reply of only a number still answers it. They read this chat on a phone (Remote Control). Start your reply with the line below, on its own, then answer their message as usual:',
     FINAL_MESSAGE_RULE,
-    `"> ✦ ${stage === 'explained' ? '1 · 3 · 4 · 0' : '1 · 2 · 3 · 4 · 0'}  ${dots(left)}"`,
+    `"> ✦ ${stage === 'explained' ? '1 · 3 · 4  —  0' : '1 · 2 · 3 · 4  —  0'}  ${dots(left)}"`,
     'Keep the "> " at the start of the line: it is a Markdown block quote, which sets the line apart from the rest of your reply. Leave an empty line after it.',
     DOTS_RULE,
     'Do not repeat the note and do not explain this line unless they ask.',
   ].join('\n')
+
+// The answer line on the phone: the band's buttons in the band's order, with
+// 0 Dismiss set apart after a dash, as the band sets it apart with a gap.
+const OFFER_LINE = '1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss'
+const SEPARATOR_RULE = 'Keep the dash (—) before 0 as it is: it sets dismiss apart from the other choices.'
 
 // The two lines Claude shows on the phone, with the rule to translate every
 // label into the person's language (only ✦, the numbers and the note stay).
 const phoneLines = (note: Note): string =>
   [
     `"> ✦ ${label(note)} · ${cap(note.line, LINE_MAX)}"`,
-    `"> _1 learn more · 2 knew it · 3 chat about it · 4 copy · 0 dismiss_ ${dots(PHONE_ANSWER_PROMPTS)}"`,
+    `"> _${OFFER_LINE}_ ${dots(PHONE_ANSWER_PROMPTS)}"`,
     QUOTE_RULE,
     DOTS_RULE,
-    `Translate every label in these two lines into the language the person writes in: "${label(note)}", "learn more", "knew it", "chat about it", "copy" and "dismiss" (in Portuguese, for example: "${note.kind === 'check' ? 'Vale conferir' : note.kind === 'learn' ? 'Você deveria saber' : 'Nota'}", "saber mais", "já sabia", "conversar", "copiar", "dispensar"). Keep the ✦, the numbers 1, 2, 3, 4, 0 and the note text as they are; the note is already in their language.`,
+    `Translate every label in these two lines into the language the person writes in: "${label(note)}", "learn more", "chat about it", "knew it", "copy" and "dismiss" (in Portuguese, for example: "${note.kind === 'check' ? 'Vale conferir' : note.kind === 'learn' ? 'Você deveria saber' : 'Nota'}", "saber mais", "conversar", "já sabia", "copiar", "dispensar"). ${SEPARATOR_RULE} Keep the ✦, the numbers 1, 2, 3, 4, 0 and the note text as they are; the note is already in their language.`,
   ].join('\n')
 
-// The line that ends an explanation on the phone: the band's four buttons.
-const EXPLAINED_LINE = '1 got it · 3 chat about it · 4 copy · 0 dismiss'
+// The line that ends an explanation on the phone: the band's buttons under an
+// explanation, with the same numbers (no 2 there).
+const EXPLAINED_LINE = '1 chat about it · 3 knew it · 4 copy  —  0 dismiss'
 const explainedLines = (): string =>
   [
     `"> _${EXPLAINED_LINE}_ ${dots(PHONE_ANSWER_PROMPTS)}"`,
     FINAL_MESSAGE_RULE,
     QUOTE_RULE,
     DOTS_RULE,
-    'Translate the four labels in this line into the language the person writes in (in Portuguese, for example: "entendi", "conversar sobre isso", "copiar", "dispensar"). Keep the numbers 1, 3, 4, 0.',
+    `Translate the four labels in this line into the language the person writes in (in Portuguese, for example: "conversar", "já sabia", "copiar", "dispensar"). ${SEPARATOR_RULE} Keep the numbers 1, 3, 4, 0.`,
   ].join('\n')
 
 const SUMMARY_MAX = 240
@@ -551,7 +559,7 @@ const answerContext = async ($: EngineInterface, note: Note, answer: Answer): Pr
 }
 
 // A number sent after the explanation. The explanation already set the note
-// to `chat`, so Got it and Dismiss write over that status.
+// to `chat`, so Knew it and Dismiss write over that status.
 const explainedContext = async ($: EngineInterface, note: Note, answer: ExplainedAnswer): Promise<string> => {
   await logCheck($, -1, `phone answer after the explanation: ${answer}`).catch(() => undefined)
   const lead = `The person's message is a code that answers the side note "${note.line}", after its explanation.`
@@ -572,7 +580,7 @@ const explainedContext = async ($: EngineInterface, note: Note, answer: Explaine
     const isKnownAdded = await remember($, 'knownTopics', note.topic)
     await restoreStatus($, note, 'knew').catch(() => undefined)
     await recordAnswer($, note, 'knew', 'chat', { isKnownAdded })
-    return `${lead} They got it; it will not come back. Say so in one short line, in their language.${undoHint}`
+    return `${lead} They knew it; it will not come back. Say so in one short line, in their language.${undoHint}`
   }
   await restoreStatus($, note, 'dismissed').catch(() => undefined)
   await recordAnswer($, note, 'dismissed', 'chat')
@@ -959,6 +967,12 @@ export const register: Register = (on, options) => {
     if (shown === null && row === null) return next(e)
     const { Box, Button, Markdown, Text } = $.ui.resolve(e)
     const undoButton = row === null ? null : <Button key="undo" label="Undo" hotkey="5" onPress={() => void undo($).then(r => $.ui.toast(r.text)).catch(() => undefined)} />
+    // Dismiss is always last, set apart by a gap, so 0 is never pressed by mistake.
+    const dismissButton = (
+      <Box marginLeft="xl">
+        <Button key="dismiss" label="Dismiss" hotkey="0" onPress={() => close($, 'dismissed')} />
+      </Box>
+    )
 
     if (shown === null && row !== null) {
       return (
@@ -987,6 +1001,8 @@ export const register: Register = (on, options) => {
     if (shown.kind === 'explained' || shown.kind === 'deeper') {
       // A learn note explains in two levels: the plain words first, then "Go
       // deeper" shows the real pieces of the work that carry the idea.
+      // 3 Knew it, 4 Copy and 0 Dismiss as on the first screen; 1 is Chat about it,
+      // there is no 2 here, and Go deeper takes 6, a number used nowhere else.
       const hasDeeper = note.deeper !== undefined && note.deeper !== ''
       const text = shown.kind === 'deeper' && hasDeeper ? (note.deeper ?? '') : note.explanation === '' ? note.line : note.explanation
       return (
@@ -994,22 +1010,22 @@ export const register: Register = (on, options) => {
           <Text bold>✦ {label(note)}</Text>
           <Markdown text={text} />
           <Box>
+            <Button key="chat" label="Chat about it" hotkey="1" onPress={() => void chat($, note).catch(() => undefined)} />
+            <Button key="got" label="Knew it" hotkey="3" onPress={() => void knew($, note)} />
+            <Button key="copy" label="Copy" hotkey="4" onPress={p => void copy($, note, p.surface)} />
             {shown.kind === 'explained' && hasDeeper ? (
               <Button
                 key="deeper"
                 label="Go deeper"
-                hotkey="2"
+                hotkey="6"
                 onPress={() => {
                   view = { ...shown, kind: 'deeper' }
                   $.ui.invalidate('ui.render')
                 }}
               />
             ) : null}
-            <Button key="chat" label="Chat about it" hotkey="3" onPress={() => void chat($, note).catch(() => undefined)} />
-            <Button key="copy" label="Copy" hotkey="4" onPress={p => void copy($, note, p.surface)} />
-            <Button key="got" label="Got it" hotkey="1" onPress={() => void knew($, note)} />
-            <Button key="dismiss" label="Dismiss" hotkey="0" onPress={() => close($, 'dismissed')} />
             {undoButton}
+            {dismissButton}
           </Box>
         </Box>
       )
@@ -1028,11 +1044,11 @@ export const register: Register = (on, options) => {
             hotkey="1"
             onPress={() => void learnMore($, shown).catch(() => undefined)}
           />
-          <Button key="knew" label="Knew it" hotkey="2" onPress={() => void knew($, note)} />
-          <Button key="chat" label="Chat about it" hotkey="3" onPress={() => void chat($, note).catch(() => undefined)} />
+          <Button key="chat" label="Chat about it" hotkey="2" onPress={() => void chat($, note).catch(() => undefined)} />
+          <Button key="knew" label="Knew it" hotkey="3" onPress={() => void knew($, note)} />
           <Button key="copy" label="Copy" hotkey="4" onPress={p => void copy($, note, p.surface)} />
-          <Button key="dismiss" label="Dismiss" hotkey="0" onPress={() => close($, 'dismissed')} />
           {undoButton}
+          {dismissButton}
         </Box>
       </Box>
     )
@@ -1091,7 +1107,7 @@ export const register: Register = (on, options) => {
         toldLines.add(saved.note.line)
         return { text: [`#${saved.n} · ${clockTime(saved.at)} · ${folderName(saved.cwd)} · ${saved.status}`, '', fullText(saved.note), '', EXPLAINED_LINE, 'Reply with just the number.'].join('\n') }
       }
-      return { text: [`#${saved.n} · ${clockTime(saved.at)} · ${folderName(saved.cwd)} · ${saved.status}`, '', fullText(saved.note), '', 'The note is in the band above the prompt again: Chat about it, Copy, Got it, Dismiss.'].join('\n') }
+      return { text: [`#${saved.n} · ${clockTime(saved.at)} · ${folderName(saved.cwd)} · ${saved.status}`, '', fullText(saved.note), '', 'The note is in the band above the prompt again: Chat about it, Knew it, Copy, Dismiss.'].join('\n') }
     }
     if (list.length === 0) return { text: 'No side notes yet.' }
     const cwd = await $.session.cwd()
