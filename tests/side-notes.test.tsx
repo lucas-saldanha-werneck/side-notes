@@ -524,7 +524,14 @@ test('run_in_terminal turns the check and the band on in a terminal', { options:
   expect(prompts.length).toBe(1)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
   expect(await ui.find({ type: 'Text', text: /only on this Mac/ } as never)).toBeDefined()
+  // The terminal shows the number next to each answer (`1: Learn more`), as the phone does.
+  for (const key of ['more', 'chat', 'knew', 'copy', 'dismiss']) {
+    expect((await ui.find({ type: 'Button', key } as never))?.props.plain).toBe(true)
+  }
   await ui.unmount()
+  const desk = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  expect((await desk.find({ type: 'Button', key: 'more' } as never))?.props.plain).toBeUndefined()
+  await desk.unmount()
 })
 
 test('a note on a topic already shown is not shown again', async ($, on) => {
