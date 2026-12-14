@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.4.2 (2026-12-14)
+
+- Security: a side note's text can no longer close the `<side-note>` fence early. It is written by a side check that may have read web pages or tool output; a `</side-note>` (or a new `<side-note`) inside it, in any case, with spaces, underscores or zero-width characters, used to end the fence so that the rest read as the person's own request. Those tags now lose their `<` (`&lt;`) before the text is fenced, in "Chat about it", Copy and Learn more on the phone.
+
 ## 0.4.1 (2026-12-07)
 
 - Terminal: each answer shows its number (`1: Learn more   2: Chat about it ...`). The terminal drew a Button as `[ Learn more ]`, without the key to type; the band now draws them `plain` there. The desktop app keeps its native buttons.
