@@ -702,7 +702,7 @@ const phoneUndoSetup = async ($: any, on: any) => {
   on('session.surfaces', async () => ({ value: ['desktop'] }) as never)
   onFork(on, async (_$: any, e: any) => {
     forkPrompts.push(String(e.prompt))
-    return { value: { isAnswered: true, text: forkPrompts.length === 1 ? answer : '{"note": null}' } } as never
+    return { value: { isAnswered: true, text: forkPrompts.length === 1 ? ANSWER : '{"note": null}' } } as never
   })
   on('prompt.submit', async (_$: any, e: any) => {
     seen.push(JSON.stringify(e.context ?? []))
@@ -794,7 +794,7 @@ const remoteSetup = (on: any, surfaces: string[], answer: string = ANSWER) => {
   on('session.surfaces', async () => ({ value: surfaces }) as never)
   onFork(on, async (_$: any, e: any) => {
     forkPrompts.push(String(e.prompt))
-    return { value: { isAnswered: true, text: forkPrompts.length === 1 ? ANSWER : '{"note": null}' } } as never
+    return { value: { isAnswered: true, text: forkPrompts.length === 1 ? answer : '{"note": null}' } } as never
   })
   on('prompt.submit', async (_$: any, e: any) => {
     seen.push(JSON.stringify(e.context ?? []))
