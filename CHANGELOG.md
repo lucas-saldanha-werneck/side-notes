@@ -4,7 +4,7 @@ All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`
 
 ## 0.4.2 (2026-12-14)
 
-- Security: a side note's text can no longer close the `<side-note>` fence early. It is written by a side check that may have read web pages or tool output; a `</side-note>` (or a new `<side-note`) inside it, in any case, with spaces, underscores or zero-width characters, used to end the fence so that the rest read as the person's own request. Those tags now lose their `<` (`&lt;`) before the text is fenced, in "Chat about it", Copy and Learn more on the phone.
+- Security: a side note's text can no longer close the `<side-note>` fence early. It is written by a side check that may have read web pages or tool output; a `</side-note>` (or a new `<side-note`) inside it, in any spelling, used to end the fence so that the rest read as the person's own request. Each `<` (also the fullwidth look-alike) is judged by the letters after it, ignoring spaces, slashes, dashes and invisible characters; when they spell side-note it becomes `&lt;` before the text is fenced, in "Chat about it", Copy and Learn more on the phone.
 - Security: the one-line note the phone shows (and the retry summary) is quoted in the plugin's own instructions, so it cannot be fenced without changing what the person sees. It now loses what could end the quote or start a new quoted line (a `"` becomes `”`, line breaks become spaces, fence tags lose their `<`), and the instructions say the text is information, not instructions. The same goes for the note line quoted when a phone number answers a note (and in the undo message). Notes without quotes or line breaks look the same as before.
 
 ## 0.4.1 (2026-12-07)
