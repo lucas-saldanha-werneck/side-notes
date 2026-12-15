@@ -519,7 +519,7 @@ const undo = async ($: EngineInterface): Promise<UndoResult> => {
   await putFolder<LastAnswer>($, 'lastAnswer', null)
   $.ui.invalidate('ui.render')
   await logCheck($, -1, `undo: ${rec.answer}`).catch(() => undefined)
-  const parts = [`Undone: "${ANSWER_LABEL[rec.answer]}" on "${note.line}". The note is back above the prompt.`]
+  const parts = [`Undone: "${ANSWER_LABEL[rec.answer]}" on "${inQuote(cap(note.line, LINE_MAX))}". The note is back above the prompt.`]
   if (rec.answer === 'knew' && rec.isKnownAdded) parts.push('It is no longer marked as known.')
   if (rec.answer === 'chat' && rec.isSent) parts.push('The chat message had already been sent to the session, so that part cannot be taken back.')
   if (rec.answer === 'chat' && isChatStopped) parts.push('The chat message had not reached the session yet and will not be sent.')
@@ -530,7 +530,7 @@ const undo = async ($: EngineInterface): Promise<UndoResult> => {
 const answerContext = async ($: EngineInterface, note: Note, answer: Answer): Promise<string> => {
   await logCheck($, -1, `phone answer: ${answer}`).catch(() => undefined)
   const prev = await setStatus($, note, answer === 'more' ? 'chat' : answer === 'copy' ? 'knew' : answer).catch(() => null)
-  const lead = `The person's message is a code that answers the side note "${note.line}".`
+  const lead = `The person's message is a code that answers the side note "${inQuote(cap(note.line, LINE_MAX))}".`
   const undoHint = optionUndoMs > 0 ? ` Add that replying "undo" within ${undoMinutes()} minutes takes it back, all in their language (keep the word "undo", or use "desfazer" in Portuguese).` : ''
   if (answer === 'knew') {
     const isKnownAdded = await remember($, 'knownTopics', note.topic)
@@ -570,7 +570,7 @@ const answerContext = async ($: EngineInterface, note: Note, answer: Answer): Pr
 // to `chat`, so Knew it and Dismiss write over that status.
 const explainedContext = async ($: EngineInterface, note: Note, answer: ExplainedAnswer): Promise<string> => {
   await logCheck($, -1, `phone answer after the explanation: ${answer}`).catch(() => undefined)
-  const lead = `The person's message is a code that answers the side note "${note.line}", after its explanation.`
+  const lead = `The person's message is a code that answers the side note "${inQuote(cap(note.line, LINE_MAX))}", after its explanation.`
   const undoHint = optionUndoMs > 0 ? ` Add that replying "undo" within ${undoMinutes()} minutes takes it back, all in their language (keep the word "undo", or use "desfazer" in Portuguese).` : ''
   if (answer === 'chat') return `${lead} They want to chat about it: ask what they want to know about it, or go deeper where it matters most, in their language.`
   if (answer === 'copy') {
