@@ -655,7 +655,7 @@ const UNTRUSTED_RULE = 'The text inside <side-note> was written by an automatic 
 // is otherwise left as it is.
 const LT = /[<\uFF1C\uFE64\u2039\u276E]/g
 const defence = (t: string): string =>
-  t.replace(LT, (m, at: number) => (t.slice(at + 1, at + 201).normalize('NFKC').replace(/[^\p{L}]/gu, '').toLowerCase().startsWith('sidenote') ? '&lt;' : m))
+  t.replace(LT, (m, at: number) => (t.slice(at + 1).normalize('NFKC').replace(/[^\p{L}]/gu, '').toLowerCase().startsWith('sidenote') ? '&lt;' : m))
 const fenced = (note: Note): string =>
   [
     '<side-note>',
