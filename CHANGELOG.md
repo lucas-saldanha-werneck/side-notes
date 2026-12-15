@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.4.3 (2026-12-14)
+
+- Security: the fence check also ignores invisible filler letters (Hangul fillers U+3164, U+FFA0, U+115F, U+1160) and every other default-ignorable character, so a `</side-note>` spelled with them can no longer close the fence.
+
 ## 0.4.2 (2026-12-14)
 
 - Security: a side note's text can no longer close the `<side-note>` fence early. It is written by a side check that may have read web pages or tool output; a `</side-note>` (or a new `<side-note`) inside it, in any spelling, used to end the fence so that the rest read as the person's own request. Each `<` (also the fullwidth look-alike) is judged by the letters after it, ignoring spaces, slashes, dashes and invisible characters; when they spell side-note it becomes `&lt;` before the text is fenced, in "Chat about it", Copy and Learn more on the phone.
