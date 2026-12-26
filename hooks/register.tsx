@@ -129,8 +129,9 @@ const NUMBERED_REPLY = /^\s*(?:[-*]\s+)?(?:\*\*)?[0-4][.)]\s/m
 // person saw no choices of ours there, so a bare number is a plain message. The
 // words are translated, so the test looks for what never changes in all three
 // lines (offer, explanation, reminder): 1, a "·" and "— 0" on one line.
+// Telling a note resets it, so a number sent before that reply ends counts.
 let isNoteLineMissing = false
-const NOTE_LINE = /\b1\b.*·.*[—–-][ \t]*0\b/
+const NOTE_LINE = /(?<!\d)1(?!\d).*·.*[—–-]\s*0(?!\d)/
 
 // The phone state of a told note: reset when the conversation starts over.
 const resetPhoneState = (): void => {
@@ -846,6 +847,7 @@ export const register: Register = (on, options) => {
       const r = await undo($)
       if (r.note !== null) {
         toldNote = r.note
+        isNoteLineMissing = false
         toldStage = 'offer'
         toldPrompts = 0
         toldLines.add(r.note.line)
@@ -890,6 +892,7 @@ export const register: Register = (on, options) => {
       const isRetry = note === retry
       remoteNoteToInject = null
       toldNote = note
+      isNoteLineMissing = false
       toldStage = 'offer'
       toldPrompts = 0
       toldLines.add(note.line)
@@ -933,6 +936,7 @@ export const register: Register = (on, options) => {
     if (note !== null) {
       remoteNoteToInject = null
       toldNote = note
+      isNoteLineMissing = false
       toldStage = 'offer'
       toldPrompts = 0
       toldLines.add(note.line)

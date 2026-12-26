@@ -830,7 +830,7 @@ test('a terminal session driven from the phone gets the note inside the running 
   // Only once.
   const r2 = await $.tool.call({ tool: 'Read', file_path: 'b.md' } as never)
   expect(JSON.stringify(r2.context ?? [])).not.toContain('only on this Mac')
-  await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '> ✦ Worth checking · only on this Mac\n\ndone', durationMs: 5, isAborted: false } as never)
+  await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '> ✦ Worth checking · only on this Mac\n> _1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss_ ●●●●●\n\ndone', durationMs: 5, isAborted: false } as never)
   // The next phone prompt does not tell it again; a reply of 3 answers it.
   await phone($, '3')
   expect(seen[1]).toContain('knew it already')
@@ -978,7 +978,7 @@ test('a fresh phone session in a folder with a restored note: the note is told, 
   // The new note joins the running turn; the restored one waits behind it.
   const r = await $.tool.call({ tool: 'Bash', command: 'ls' } as never)
   expect(JSON.stringify(r.context ?? [])).toContain('writable by everyone')
-  await $.turn.complete({ turnId: 't2', reason: 'answer', answer: '> ✦ Worth checking · writable\n\ndone', durationMs: 5, isAborted: false } as never)
+  await $.turn.complete({ turnId: 't2', reason: 'answer', answer: '> ✦ Worth checking · writable\n> _1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss_ ●●●●●\n\ndone', durationMs: 5, isAborted: false } as never)
   // 0 answers the newest note told; the restored one is not told twice.
   await phone($, '0')
   expect(sent[1]).toContain('writable by everyone')
