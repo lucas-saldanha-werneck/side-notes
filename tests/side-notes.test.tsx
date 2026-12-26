@@ -830,7 +830,7 @@ test('a terminal session driven from the phone gets the note inside the running 
   // Only once.
   const r2 = await $.tool.call({ tool: 'Read', file_path: 'b.md' } as never)
   expect(JSON.stringify(r2.context ?? [])).not.toContain('only on this Mac')
-  await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '> ✦ Worth checking · only on this Mac\n\ndone', durationMs: 5, isAborted: false } as never)
+  await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '> ✦ Worth checking · only on this Mac\n> _1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss_ ●●●●●\n\ndone', durationMs: 5, isAborted: false } as never)
   // The next phone prompt does not tell it again; a reply of 3 answers it.
   await phone($, '3')
   expect(seen[1]).toContain('knew it already')
@@ -978,7 +978,7 @@ test('a fresh phone session in a folder with a restored note: the note is told, 
   // The new note joins the running turn; the restored one waits behind it.
   const r = await $.tool.call({ tool: 'Bash', command: 'ls' } as never)
   expect(JSON.stringify(r.context ?? [])).toContain('writable by everyone')
-  await $.turn.complete({ turnId: 't2', reason: 'answer', answer: '> ✦ Worth checking · writable\n\ndone', durationMs: 5, isAborted: false } as never)
+  await $.turn.complete({ turnId: 't2', reason: 'answer', answer: '> ✦ Worth checking · writable\n> _1 learn more · 2 chat about it · 3 knew it · 4 copy  —  0 dismiss_ ●●●●●\n\ndone', durationMs: 5, isAborted: false } as never)
   // 0 answers the newest note told; the restored one is not told twice.
   await phone($, '0')
   expect(sent[1]).toContain('writable by everyone')
@@ -1122,10 +1122,33 @@ test('SN-01: on the phone, a number that answers Claude\'s own numbered question
   await phone($, '3')
   expect(seen[2]).not.toContain('knew it already')
   expect(seen[2]).not.toContain('a code that answers')
-  // After a reply without numbered options, a number answers the note again.
-  await $.turn.complete({ turnId: 't3', reason: 'answer', answer: 'Deleted.', durationMs: 5, isAborted: false } as never)
+  // After a reply with the note's line and no numbered options, a number answers the note again.
+  await $.turn.complete({ turnId: 't3', reason: 'answer', answer: '> ✦ 1 · 2 · 3 · 4  —  0  ●●●●○\n\nDeleted.', durationMs: 5, isAborted: false } as never)
   await phone($, '3')
   expect(seen[3]).toContain('knew it already')
+})
+
+test('on the phone, a number after a reply without the note\'s line answers Claude, not the note', async ($, on) => {
+  const { seen } = remoteSetup(on, ['desktop'])
+  await phone($, 'hi')
+  await step($, 6)
+  for (let i = 0; i < 40; i++) await settle()
+  await phone($, 'next')
+  expect(seen[1]).toContain('1 learn more')
+  const offer = '> ✦ Vale conferir · x\n> _1 saber mais · 2 conversar · 3 já sabia · 4 copiar  —  0 dispensar_ ●●●●●\n\nFeito.'
+  await $.turn.complete({ turnId: 't2', reason: 'answer', answer: offer, durationMs: 5, isAborted: false } as never)
+  await phone($, 'ok')
+  // A question in prose, then one with a dashed list: no line of numbers from the note.
+  await $.turn.complete({ turnId: 't3', reason: 'answer', answer: 'How many ads do you want on, 2 or 5?', durationMs: 5, isAborted: false } as never)
+  await phone($, '2')
+  expect(seen[3]).not.toContain('a code that answers')
+  await $.turn.complete({ turnId: 't4', reason: 'answer', answer: 'Which one?\n\n- Keep it\n- Delete it', durationMs: 5, isAborted: false } as never)
+  await phone($, '3')
+  expect(seen[4]).not.toContain('knew it already')
+  // The note stays open: once a reply shows the line again, translated or not, a number answers it.
+  await $.turn.complete({ turnId: 't5', reason: 'answer', answer: offer, durationMs: 5, isAborted: false } as never)
+  await phone($, '3')
+  expect(seen[5]).toContain('knew it already')
 })
 
 // Built from pieces so static scanners do not read this test fixture as an instruction; the runtime value is unchanged.
