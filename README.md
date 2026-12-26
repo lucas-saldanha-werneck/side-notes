@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/lucas-saldanha-werneck/side-notes/actions/workflows/test.yml/badge.svg)](https://github.com/lucas-saldanha-werneck/side-notes/actions/workflows/test.yml)
 [![License](https://img.shields.io/github/license/lucas-saldanha-werneck/side-notes)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.3-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.4-blue)](CHANGELOG.md)
 [![plugin score](https://img.shields.io/badge/plugin%20score-98.8%20A-brightgreen)](https://github.com/NVIDIA/SkillEvaluator)
 
 A Claude Code mod. Every few steps, two side checks read the conversation, each on its own:
@@ -150,7 +150,7 @@ also loads in the desktop app's local Code sessions.
   Remote Control on. The checks run there even in a terminal. A note found while Claude is still
   working is added to the running turn with its next tool result, so Claude puts it at the top of
   the reply that ends that turn. A note found after the last tool call comes with your next phone
-  prompt instead. A reply of only `1`, `2`, `3`, `4` or `0` answers the note for the next 5 prompts: Claude
+  prompt instead. A reply of only `1`, `2`, `3`, `4` or `0` answers the note for the next 5 prompts, as long as Claude's last reply showed the note's line of numbers: Claude
   gets it as an answer to the note, not as a new request. `0` dismisses this note only, like the band's Dismiss: later notes keep coming
   (`/side-notes off` stops them all). Any other reply keeps the note open and uses one of the
   5 dots; the fifth one lets the note go. A terminal session you type into at the keyboard runs no checks, even with a

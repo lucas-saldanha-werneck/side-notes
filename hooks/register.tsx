@@ -125,6 +125,12 @@ const clearedSessions = new Set<string>()
 // number in the next phone prompt answers Claude, not the note.
 let isLastReplyNumbered = false
 const NUMBERED_REPLY = /^\s*(?:[-*]\s+)?(?:\*\*)?[0-4][.)]\s/m
+// Claude's last reply on the phone did not show the note's line of numbers: the
+// person saw no choices of ours there, so a bare number is a plain message. The
+// words are translated, so the test looks for what never changes in all three
+// lines (offer, explanation, reminder): 1, a "·" and "— 0" on one line.
+let isNoteLineMissing = false
+const NOTE_LINE = /\b1\b.*·.*[—–-][ \t]*0\b/
 
 // The phone state of a told note: reset when the conversation starts over.
 const resetPhoneState = (): void => {
@@ -137,6 +143,7 @@ const resetPhoneState = (): void => {
   retried.clear()
   remoteNoteToInject = null
   isLastReplyNumbered = false
+  isNoteLineMissing = false
 }
 
 // The phone numbers are the band's hotkeys, the same on every surface:
@@ -849,8 +856,9 @@ export const register: Register = (on, options) => {
     let openNote: string | null = null
     if (kind === 'bridge' && toldNote !== null) {
       const note = toldNote
-      // A number right after Claude offered numbered choices of its own answers Claude.
-      const digit = isLastReplyNumbered ? undefined : /^\s*([0-4])\s*[.!]?\s*$/.exec(e.text ?? '')?.[1]
+      // A number answers the note only when Claude's last reply showed the note's
+      // line and offered no numbered choices of its own; if not, it answers Claude.
+      const digit = isLastReplyNumbered || isNoteLineMissing ? undefined : /^\s*([0-4])\s*[.!]?\s*$/.exec(e.text ?? '')?.[1]
       toldPrompts += 1
       if (toldStage === 'explained') {
         const answer = digit === undefined ? undefined : EXPLAINED_CODES[digit as keyof typeof EXPLAINED_CODES]
@@ -950,6 +958,7 @@ export const register: Register = (on, options) => {
     if (e.agentId !== undefined) return r
     isTurnRunning = false
     isLastReplyNumbered = NUMBERED_REPLY.test(e.answer ?? '')
+    isNoteLineMissing = !NOTE_LINE.test(e.answer ?? '')
     // The note counts as told only if the final answer shows it (✦). If not,
     // it comes back once with the next phone prompt.
     if (shownCheck !== null && shownCheck.armed && e.reason === 'answer') {
@@ -1132,6 +1141,8 @@ export const register: Register = (on, options) => {
         toldNote = saved.note
         toldStage = 'explained'
         toldPrompts = 0
+        // The command's own output shows the numbers.
+        isNoteLineMissing = false
         toldLines.add(saved.note.line)
         return { text: [`#${saved.n} · ${clockTime(saved.at)} · ${folderName(saved.cwd)} · ${saved.status}`, '', fullText(saved.note), '', EXPLAINED_LINE, 'Reply with just the number.'].join('\n') }
       }

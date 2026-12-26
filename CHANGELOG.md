@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.4.4 (2026-12-26)
+
+- Phone: a reply of only a number answers the note only when Claude's last reply showed the note's line of numbers. Before, a "2" sent in answer to Claude's own question (in prose, or with a dashed list) could be taken as "2 chat about it" for up to 5 messages, even when that reply had no such line.
+
 ## 0.4.3 (2026-12-14)
 
 - Security: the fence check also ignores invisible filler letters (Hangul fillers U+3164, U+FFA0, U+115F, U+1160) and every other default-ignorable character, so a `</side-note>` spelled with them can no longer close the fence.
